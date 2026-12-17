@@ -1,0 +1,7 @@
+export enum USER_ROLE {
+  ADMIN = 'ADMIN',
+  MODERATOR = 'MODERATOR',
+  SELLER = 'SELLER',
+  FINANCE = 'FINANCE',
+  USER = 'USER',
+}

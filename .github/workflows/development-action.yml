@@ -1,0 +1,140 @@
+name: Deploy to Development Server
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: development
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # - name: Setup Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '22'
+      #     cache: 'npm'
+
+      # - name: Install and Build
+      #   env:
+      #     NODE_OPTIONS: "--max-old-space-size=4096"
+      #   run: |
+      #     npm ci
+      #     npm run build
+
+      # - name: Deploy via SSH/Rsync
+      #   env:
+      #     SSH_KEY: ${{ secrets.SSH_KEY }}
+      #     HOST: ${{ secrets.HOST }}
+      #     USER: ${{ secrets.USERNAME }}
+      #   run: |
+      #     mkdir -p ~/.ssh
+      #     echo "$SSH_KEY" > ~/.ssh/id_rsa
+      #     chmod 600 ~/.ssh/id_rsa
+
+      #     rsync -az \
+      #       -e "ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=100 -o PubkeyAcceptedAlgorithms=+ssh-rsa" \
+      #       --exclude='.git/' \
+      #       --exclude='.github/' \
+      #       --exclude='.env*' \
+      #       --exclude='logs/' \
+      #       --exclude='node_modules/' \
+      #       --exclude='storage/' \
+      #       --exclude='*-firebase-private-key.json' \
+      #       --exclude='fallback-config.ios.json' \
+      #       --exclude='fallback-config.android.json' \
+      #       --exclude='service-account.json' \
+      #       --exclude='*.p8' \
+      #       --exclude='*.cer' \
+      #       dist \
+      #       package.json \
+      #       package-lock.json \
+      #       ecosystem.config.js \
+      #       $USER@$HOST:/home/$USER/mindfulness/
+
+      # - name: Install deps and Restart PM2
+      #   env:
+      #     SSH_KEY: ${{ secrets.SSH_KEY }}
+      #     HOST: ${{ secrets.HOST }}
+      #     USER: ${{ secrets.USERNAME }}
+      #   run: |
+      #     ssh -i ~/.ssh/id_rsa \
+      #       -o StrictHostKeyChecking=no \
+      #       -o ConnectTimeout=60 \
+      #       -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+      #       $USER@$HOST "
+      #         [ -s \"\$HOME/.nvm/nvm.sh\" ] && . \"\$HOME/.nvm/nvm.sh\"
+      #         cd /home/$USER/mindfulness/ && \
+      #         npm ci --omit=dev && \
+      #         pm2 startOrReload ecosystem.config.js --env development && \
+      #         pm2 save
+      #       "
+
+      # - name: Cleanup SSH key
+      #   if: always()
+      #   run: rm -f ~/.ssh/id_rsa
+
+      - name: Notify Notion and Discord
+        if: success()
+        env:
+          APP_NAME: 'MeAgain API'
+          APP_EMOJI: '🚀'
+          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
+          NOTION_PARENT_PAGE_ID: ${{ vars.NOTION_PARENT_PAGE_ID }}
+          NOTION_TASK_DATA_SOURCE_ID: ${{ vars.NOTION_TASK_DATA_SOURCE_ID }}
+          NOTION_BUG_DATA_SOURCE_ID: ${{ vars.NOTION_BUG_DATA_SOURCE_ID }}
+          NOTION_TITLE_PROPERTY_ID: ${{ vars.NOTION_TITLE_PROPERTY_ID }}
+          NOTION_ASSIGNEE_PROPERTY_NAMES_JSON: ${{ vars.NOTION_ASSIGNEE_PROPERTY_NAMES_JSON }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_USERNAME: 'MeAgain Backend Bot'
+          DISCORD_ASSIGNEE_MAP_JSON: ${{ vars.DISCORD_ASSIGNEE_MAP_JSON }}
+          DISCORD_RELEASE_NOTES_LABEL: '📋 Release notes'
+          DISCORD_TASK_ASSIGNED_LABEL: '👥 Task assigned'
+          DISCORD_ACTION_REQUIRED_TEXT: '✅ **Yêu cầu:** Vui lòng xác minh các task được giao trước khi gửi bản build cho QC.'
+          DISCORD_UNASSIGNED_FALLBACK: 'Chưa phân công'
+          DISCORD_EMBED_AUTHOR_TEMPLATE: '{{APP_NAME}} release {{ENVIRONMENT}}'
+          DISCORD_EMBED_FOOTER_TEMPLATE: '{{APP_NAME}} • {{PLATFORM}} • {{ENVIRONMENT}}'
+        run: |
+          echo "Đọc nội dung từ file release_notes.txt..."
+
+          # Publish to Notion
+          set +e
+          NOTION_OUTPUT=$(bash fastlane/publish_notion_release.sh \
+            --input release_notes.txt \
+            --platform Backend \
+            --version "${{ vars.RELEASE_VERSION }}" \
+            --build-number ${{ github.run_number }} \
+            --environment development)
+          EXIT_CODE=$?
+          set -e
+
+          echo "Notion Output: $NOTION_OUTPUT"
+
+          if [ $EXIT_CODE -ne 0 ]; then
+            echo "❌ Lỗi: Script đẩy lên Notion thất bại (xem Output phía trên để biết nguyên nhân)!"
+            exit $EXIT_CODE
+          fi
+
+          RELEASE_URL=$(echo "$NOTION_OUTPUT" | jq -r '.release_page_url // empty')
+          ASSIGNEES_JSON=$(echo "$NOTION_OUTPUT" | jq -c '.assignees // []')
+
+          if [ -n "$RELEASE_URL" ]; then
+            # Send Discord Notification
+            bash fastlane/send_discord_release_notification.sh \
+              --release-url "$RELEASE_URL" \
+              --assignees-json "$ASSIGNEES_JSON" \
+              --platform Backend \
+              --version "${{ vars.RELEASE_VERSION }}" \
+              --build-number ${{ github.run_number }} \
+              --environment development
+          else
+            echo "Failed to create Notion release page. URL is empty."
+            exit 1
+          fi

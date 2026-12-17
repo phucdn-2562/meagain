@@ -1,0 +1,18 @@
+{
+  "OTP_EXPIRED": "This code has expired. Please request a new one",
+  "OTP_INCORRECT": "The code you entered is incorrect",
+  "OTP_TOO_MANY": "Too many incorrect attempts. Please request a new code",
+  "OTP_INVALID_EMAIL": "Please enter a valid email",
+  "title": "Verify your account",
+  "welcome": "Welcome to MeAgain!",
+  "codeLabel": "Your verification code is:",
+  "expiresIn": "This code is valid for {minutes} minutes.",
+  "security": "For your security, please do not share this code with anyone.",
+  "ignore": "If you did not request this code, please ignore this email.",
+  "thanks": "Thank you for being a part of MeAgain!",
+  "greeting": "Hello,",
+  "terms": "Terms of Use",
+  "privacy": "Privacy Policy",
+  "support": "Support:",
+  "subject": "Your MeAgain verification code"
+}

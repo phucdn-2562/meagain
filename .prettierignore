@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+logs
+storage
+.tmp
+.cache
+
+package-lock.json
+
+*.log
+*.min.js

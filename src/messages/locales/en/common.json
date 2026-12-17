@@ -1,0 +1,9 @@
+{
+  "VALIDATION_FAILED": "Validation failed",
+  "INTERNAL_ERROR": "Internal server error",
+  "UPLOAD_001": "A file is required.",
+  "UPLOAD_002": "The uploaded file exceeds the maximum allowed size.",
+  "UPLOAD_003": "This file type is not supported.",
+  "UPLOAD_004": "The file content does not match its declared type.",
+  "UPLOAD_005": "The uploaded file is empty."
+}

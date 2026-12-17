@@ -1,0 +1,14 @@
+{
+  "failed": "Validation failed",
+  "invalidField": "Validation failed",
+  "isEmail": "{field} must be a valid email address",
+  "isNotEmpty": "{field} must not be empty",
+  "isString": "{field} must be a string",
+  "isBoolean": "{field} must be a boolean",
+  "isInt": "{field} must be an integer",
+  "isEnum": "{field} must be a valid value",
+  "minLength": "{field} is too short",
+  "maxLength": "{field} is too long",
+  "min": "{field} is below the minimum",
+  "max": "{field} exceeds the maximum"
+}
